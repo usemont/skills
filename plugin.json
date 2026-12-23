@@ -1,0 +1,34 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "mont",
+  "version": "1.0.0",
+  "description": "Edit local Mont video projects, animate titles, assemble recordings and review rendered MP4s. Requires Mont CLI.",
+  "author": { "name": "Nauchu AB", "url": "https://usemont.com" },
+  "homepage": "https://usemont.com",
+  "repository": "https://github.com/usemont/skills",
+  "license": "Apache-2.0",
+  "keywords": ["mont", "video-editing", "motion-design", "screen-recording", "remotion", "hyperframes"],
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/mont/SKILL.md",
+      "interface": {
+        "displayName": "Mont",
+        "shortDescription": "Edit videos and render MP4s with Mont CLI",
+        "longDescription": "Keep the editable project alongside the finished video. Work with screen recordings, native motion graphics and rendered clips from HyperFrames or Remotion. Check frames and audio before delivery.",
+        "developerName": "Nauchu AB",
+        "category": "Creativity",
+        "capabilities": ["Read", "Write"],
+        "websiteURL": "https://usemont.com",
+        "supportURL": "https://github.com/usemont/skills/issues",
+        "defaultPrompt": [
+          "Check my Mont installation and show me what I can make locally.",
+          "Turn my screen recording into an editable Mont project and render an MP4.",
+          "Review my Mont export for missing audio, bad cuts and unreadable text."
+        ],
+        "brandColor": "#FF6B35",
+        "composerIcon": "./assets/mont.png",
+        "logo": "./assets/mont.png"
+      }
+    }
+  }
+}
