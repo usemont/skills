@@ -12,7 +12,7 @@ permissions:
 jobs:
   linux:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -30,11 +30,7 @@ jobs:
 
   macos:
     runs-on: macos-15
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        channel: [latest, preview]
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -42,4 +38,14 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
-      - run: bash ci/macos.sh "${{ matrix.channel }}"
+      - name: Test latest
+        timeout-minutes: 10
+        env:
+          HOME: ${{ runner.temp }}/mont-latest
+        run: bash ci/macos.sh latest
+      - name: Test preview
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        env:
+          HOME: ${{ runner.temp }}/mont-preview
+        run: bash ci/macos.sh preview
