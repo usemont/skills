@@ -1,0 +1,96 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: github.repository == 'usemont/skills' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/checks.yml
+
+  plan:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      action: ${{ steps.plan.outputs.action }}
+      tag: ${{ steps.plan.outputs.tag }}
+      latest: ${{ steps.plan.outputs.latest }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          python3 ci/release.py --latest "$latest" | tee -a "$GITHUB_OUTPUT"
+
+  publish:
+    needs: plan
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (needs.plan.outputs.action == 'create' || needs.plan.outputs.action == 'resume')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      # No checkout, dependencies or repository scripts in the writer.
+      - name: Tag the checked main tip and generate release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          LATEST: ${{ needs.plan.outputs.latest }}
+          ACTION: ${{ needs.plan.outputs.action }}
+        shell: bash
+        run: |
+          api="repos/$GITHUB_REPOSITORY"
+          require_main() {
+            [[ "$(gh api "$api/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]] || {
+              echo 'main has moved; release only from its latest green run' >&2
+              exit 1
+            }
+          }
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$TAG" != "$LATEST" ]]
+          version=$(gh api "$api/contents/plugin.json?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' --jq .version)
+          [[ "$TAG" == "v$version" ]]
+          [[ "$(gh api "$api/releases/latest" --jq .tag_name)" == "$LATEST" ]]
+          if [[ "$ACTION" == create ]]; then
+            require_main
+            gh api "$api/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --silent
+          fi
+          [[ "$(gh api "$api/git/ref/tags/$TAG" --jq .object.sha)" == "$GITHUB_SHA" ]]
+          require_main
+          gh api "$api/releases" -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" \
+            -f name="Mont $TAG" -F generate_release_notes=true --jq .html_url
+
+  public-install:
+    needs: [plan, publish]
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      (needs.publish.result == 'success' ||
+       (github.event_name == 'workflow_dispatch' && needs.plan.outputs.action == 'published'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: bash ci/install.sh usemont/skills
