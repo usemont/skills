@@ -1,0 +1,12 @@
+{
+  "name": "mont",
+  "owner": { "name": "Nauchu AB" },
+  "metadata": { "description": "Mont skills for native motion design, video editing and export review." },
+  "plugins": [
+    {
+      "name": "mont",
+      "source": "./",
+      "description": "Author native TSX video scenes, hand off editable controls with mont edit, and render and review MP4s. Requires Mont CLI."
+    }
+  ]
+}

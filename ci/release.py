@@ -6,7 +6,7 @@ import re
 import subprocess
 
 
-DISTRIBUTION = ("plugin.json", ".agents/plugins", "assets", "skills")
+DISTRIBUTION = ("plugin.json", ".agents/plugins", ".claude-plugin", ".cursor-plugin", "assets", "skills")
 
 
 def git(*args):

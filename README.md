@@ -2,7 +2,11 @@
 
 # Mont agent skills
 
-Turn recordings, motion graphics and rendered clips into an editable project and a finished MP4. Seven skills for Codex and other agents. The plugin works through your local Mont CLI; it does not install a runtime or start a server.
+Write the animation in native Mont TSX. Let the person choosing the final cut adjust it in **`mont edit`**. These seven skills teach Claude Code, Codex and Cursor to author a `defineSpanScene` scene, expose controls on the timeline and render the approved project to MP4.
+
+> Make a three-second title that reads “PICK A CUT”. Let me change the words, pick the ink color and slow the rise with a slider. Open the project for me and wait for approval before rendering.
+
+[Read the TSX](skills/mont-motion-design/examples/title.tsx) · [See how the slider is wired](skills/mont-motion-design/examples/title.jq) · [Install the skills](#install)
 
 <table>
   <tr>
@@ -21,12 +25,25 @@ Native Mont renders · [Templates and workflow quickstart](https://github.com/us
 
 ## Install
 
-1. Install [Mont CLI](https://github.com/usemont/mont-cli/blob/main/docs/install.md) and check `mont --version` and `mont --help` in the agent's shell.
-   - **Linux:** [signed Debian 12 amd64/arm64 package or verified archive](https://github.com/usemont/mont-cli/blob/main/docs/install.md#linux), FFmpeg, ffprobe and Vulkan. Mesa software rendering works on CPU-only machines. The Linux binary is **not** distributed by npm.
-   - **Apple Silicon, macOS 14+:** `brew install usemont/tap/usemont` or use the [npm instructions](https://github.com/usemont/mont-cli/blob/main/docs/install.md#npm--npx). Use FFmpeg and ffprobe for file review on either platform.
-2. Choose **one** installation route below, then start a fresh agent session.
+The skills supply instructions and examples, **not the Mont executable**. Install [Mont CLI](https://github.com/usemont/mont-cli/blob/main/docs/install.md) separately, then check `mont --version` and `mont --help` in your agent's shell. Local editing and export need no Mont account.
 
-### Codex plugin
+- **Apple Silicon, macOS 14+:** for the slider example, use the [npm install instructions](https://github.com/usemont/mont-cli/blob/main/docs/install.md#npm--npx) for `usemont@0.1.0-preview.18` with Node.js 22+ and optional dependencies enabled. The example also supports preview.17, which needs FFmpeg and ffprobe for media.
+- **Linux:** use the [signed Debian 12 amd64/arm64 package or verified archive](https://github.com/usemont/mont-cli/blob/main/docs/install.md#linux), FFmpeg, ffprobe and Vulkan. Preview.8 supports native rendering but has no `mont edit` or `templates create`. [Start on Linux](#linux-preview8).
+- For file review on either platform, install FFmpeg and ffprobe.
+
+Choose **one** route per agent, then start a fresh session.
+
+### Claude Code
+
+```sh
+claude plugin marketplace add usemont/skills
+claude plugin install mont@mont
+claude plugin list
+```
+
+Look for `mont@mont` enabled. Start the title request above with `/mont:mont-motion-design`.
+
+### Codex
 
 ```sh
 codex plugin marketplace add usemont/skills
@@ -34,32 +51,61 @@ codex plugin add mont@mont
 codex plugin list --marketplace mont
 ```
 
-This uses Mont's public GitHub marketplace. No account or API key is required for local Mont edits. To refresh the marketplace run `codex plugin marketplace upgrade mont`. To uninstall run `codex plugin remove mont@mont` and `codex plugin marketplace remove mont`.
+Ask for `mont:mont-motion-design` in your new session. The marketplace comes from this GitHub repository.
 
-### Individual skills
+### Cursor and individual skills
+
+From the project directory, with Node.js 22.20+:
 
 ```sh
-npx skills add usemont/skills
-# Or install only the core and review skills for Codex:
-npx skills add usemont/skills --skill mont mont-video-review --agent codex
+npx skills add usemont/skills --agent cursor --skill '*' --copy
 ```
 
-The skills installer is separate from the Mont executable. If you manually copied the older `mont-project` skill, retire that copy after reviewing its replacement, `mont`.
+This installs the seven skills in `.agents/skills/` for Cursor. It does not depend on a public Cursor Marketplace listing. This repository also includes a [single-plugin Cursor manifest](.cursor-plugin/plugin.json).
 
-## Try it
+For another agent or a smaller selection, run `npx skills add usemont/skills` and choose interactively. Avoid installing standalone copies alongside the plugin in the same agent.
 
-> Check my Mont CLI. Use the local Linux example to make a six-second video in a fresh directory. Bundle the native shapes project, reopen it and compare the cut at three seconds.
+## From TSX to a timing slider
 
-**Importing video on Linux preview.8?** Check for [B-frames before import](skills/mont/SKILL.md#check-compressed-inputs-before-import). This release can reorder them. Keep the original and use a verified working copy without B-frames.
+The [title scene](skills/mont-motion-design/examples/title.tsx) uses Mont's scene clock. In `defineSpanScene`, `riseMs: numberVar(600, { min: 200, max: 1200, step: 50 })` sets how long the title takes to settle. The [project recipe](skills/mont-motion-design/examples/title.jq) connects `/variables/riseMs` to a `stepSlider` with the same range. The text field and color picker change the same scene without rewriting its animation.
 
-On Linux preview.8 the [bundled video workflow](skills/mont/SKILL.md#first-linux-video-no-external-assets) needs neither a network connection nor footage. For editable typography use the [pinned Linux recipe](skills/mont-motion-design/SKILL.md#linux-preview8-direct-native-tsx-without-the-live-catalog). The live template catalog now uses a different format; `templates list` and `workflows list` can fail with `invalidTemplate` on preview.8. It does not include `edit` or `templates create`.
+Ask the agent to follow [the motion skill](skills/mont-motion-design/SKILL.md#author-a-native-title). Or run the example yourself from a fresh clone of this repository with `jq` and `mont` on `PATH`. Create the project in a new directory:
 
-On a current Mac, try “Make a square kinetic title from the morph-text template. Let me revise the copy before exporting.” A preview is not an export: request an explicit render for the MP4.
+```sh
+set -eu
+example="$PWD/skills/mont-motion-design/examples"
+out=$(mktemp -d "$PWD/mont-title.XXXXXX")
+jq -n --rawfile source "$example/title.tsx" -f "$example/title.jq" > "$out/create.json"
+mont --json init "$out/title"
+mont --json -C "$out/title" dispatch "$out/create.json"
+mont --json -C "$out/title" validate
+```
+
+**On macOS preview.17 or preview.18**, open the project for adjustments. On Linux preview.8, skip this command and go straight to rendering: that release doesn't preserve the slider panel.
+
+```sh
+mont edit --web "$out/title"
+```
+
+Keep the command running. Select the title span, open **Title**, and compare the rise at 300 and 1000 ms. Save your choice, close the editor and stop the command. In the same shell, render the saved project:
+
+```sh
+mont --json -C "$out/title" validate
+mont --json -C "$out/title" render --output "$out/title.mp4" --fps 30
+```
+
+Keep `title/` for revisions. The MP4 is a separate, flattened export; [review the 90 frames](skills/mont-video-review/SKILL.md) before delivery. On macOS, `mont edit --web ./scene.tsx` edits the defaults of a writable TSX file instead. That does not update an already-created project.
+
+### Linux preview.8
+
+Try the [pinned native TSX render](skills/mont-motion-design/SKILL.md#linux-preview8-direct-native-tsx-without-the-live-catalog) or the [bundled offline animation](skills/mont/SKILL.md#first-linux-video-no-external-assets). The live catalog can return `invalidTemplate` on this version. [Check for B-frames](skills/mont/SKILL.md#check-compressed-inputs-before-import) before importing footage: preview.8 can reorder them.
+
+## Choose a skill
 
 | Skill | Example request |
 | --- | --- |
-| [mont](skills/mont/SKILL.md) | Import my recording, revise the project title and deliver an editable bundle and an MP4. |
-| [mont-motion-design](skills/mont-motion-design/SKILL.md) | Animate these words in opposing ribbons and inspect the first, middle and last frames. |
+| [mont-motion-design](skills/mont-motion-design/SKILL.md) | Write a native title scene and give me controls for timing, copy and color. |
+| [mont](skills/mont/SKILL.md) | Check my CLI, revise an existing project and deliver an editable bundle and an MP4. |
 | [mont-recording](skills/mont-recording/SKILL.md) | Inset my camera over the screen capture, keeping the screen's audio. |
 | [mont-product-launch](skills/mont-product-launch/SKILL.md) | Storyboard a launch from this README and assemble the three approved clips. |
 | [mont-from-hyperframes](skills/mont-from-hyperframes/SKILL.md) | Add a native target marker over my rendered progress animation. |

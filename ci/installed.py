@@ -67,15 +67,31 @@ def plugin(codex, source):
     return root
 
 
-def standalone(skills, source):
-    command = [skills, "add", source, "--skill", "*", "--agent", "codex", "--copy", "-y", "--json"]
+def claude_plugin(claude, source):
+    for filename in ("plugin.json", "marketplace.json"):
+        sp.run([claude, "plugin", "validate", REPO / ".claude-plugin" / filename], check=True)
+    sp.run([claude, "plugin", "marketplace", "add", source], check=True)
+    sp.run([claude, "plugin", "install", "mont@mont"], check=True)
+    installed, = json.loads(sp.check_output([claude, "plugin", "list", "--json"]))
+    version = json.loads((REPO / "plugin.json").read_text())["version"]
+    if installed["id"] != "mont@mont" or installed["version"] != version or not installed["enabled"]:
+        raise SystemExit(f"Expected enabled mont@mont {version}, got {installed}")
+    root = Path(installed["installPath"]).resolve() / "skills"
+    if not root.is_relative_to(Path.home()):
+        raise SystemExit(f"Plugin not installed in the isolated Claude home: {root}")
+    print(f"Claude Code installed mont@mont {version}")
+    return root
+
+
+def standalone(skills, source, agent):
+    command = [skills, "add", source, "--skill", "*", "--agent", agent, "--copy", "-y", "--json"]
     added = json.loads(sp.check_output(command))
     if sorted(row["name"] for row in added) != NAMES or any(row["status"] != "installed" for row in added):
         raise SystemExit(f"Expected standalone installs {NAMES}, got {added}")
     listed = json.loads(sp.check_output([skills, "list", "--json"]))
     if sorted(row["name"] for row in listed) != NAMES:
         raise SystemExit(f"Expected standalone skills {NAMES}, got {listed}")
-    print(f"Standalone Codex skills: {', '.join(NAMES)}")
+    print(f"Standalone {agent} skills: {', '.join(NAMES)}")
     return Path.cwd() / ".agents/skills"
 
 
@@ -93,8 +109,10 @@ def main():
     clients, channel, source = sys.argv[1:]
     if channel == "plugin":
         root = plugin(Path(clients) / "codex", source)
+    elif channel == "claude":
+        root = claude_plugin(Path(clients) / "claude", source)
     else:
-        root = standalone(Path(clients) / "skills", source)
+        root = standalone(Path(clients) / "skills", source, channel)
     if root.is_symlink() or not root.is_dir():
         raise SystemExit(f"Expected a skills directory at {root}")
     expected, actual = files(SKILLS), files(root)

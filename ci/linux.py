@@ -85,6 +85,20 @@ def shapes(out, workflow):
     check_cut(out / "shapes.mp4")
 
 
+def title(out):
+    # A valid project can still fail at render time, e.g. resolving a TSX font weight.
+    example = Path("skills/mont-motion-design/examples")
+    command = subprocess.check_output([
+        "jq", "-n", "--rawfile", "source", example / "title.tsx", "-f", example / "title.jq",
+    ])
+    project = out / "title"
+    video = out / "title.mp4"
+    mont("init", project)
+    mont("-C", project, "dispatch", "-", envelope=json.loads(command))
+    render(project, video)
+    review(video, 1920, 1080, 36, [0, 3, 6, 9, 35])
+
+
 def ribbons(out, version):
     name = "stretch-row-repeater"
     template = mont("templates", "show", name, allow_invalid_template=version == "mont 0.1.0-preview.8")
@@ -135,6 +149,7 @@ def main():
     with TemporaryDirectory(prefix="mont-linux-") as temp:
         out = Path(temp)
         shapes(out, workflow)
+        title(out)
         if args.live:
             ribbons(out, version)
 

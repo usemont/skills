@@ -110,6 +110,22 @@ def manifests():
         }],
     }, 'marketplace.json: expected one available local mont@mont from ./ matching plugin.json')
 
+    # All clients discover the same skills/ directory by convention.
+    shared = {key: plugin[key] for key in ('name', 'version', 'description', 'homepage',
+                                          'repository', 'license', 'keywords')}
+    owner = {'name': plugin['author']['name']}
+    claude = parse_json(Path('.claude-plugin/plugin.json').read_text())
+    require(claude == {**shared, 'author': plugin['author']},
+            '.claude-plugin/plugin.json: expected matching metadata and default skill discovery')
+    market = parse_json(Path('.claude-plugin/marketplace.json').read_text())
+    require(market.get('name') == 'mont' and market.get('owner') == owner and market.get('plugins') == [
+        {'name': 'mont', 'source': './', 'description': plugin['description']},
+    ], '.claude-plugin/marketplace.json: expected mont@mont at the repository root')
+    cursor = parse_json(Path('.cursor-plugin/plugin.json').read_text())
+    require(cursor == {**shared, 'author': owner, 'displayName': ui['displayName'],
+                       'logo': str(Path(ui['logo']))},
+            '.cursor-plugin/plugin.json: expected matching metadata, logo and default skill discovery')
+
 
 def skill_body(path, text):
     header = re.match(r'---\n(.*?)\n---(?:\n|$)', text, re.S)
@@ -220,7 +236,7 @@ def links(root, documents):
 def main():
     root = Path.cwd()
     files = [Path('plugin.json'), *Path('.').glob('*.md')]
-    for directory in map(Path, ('skills', 'assets', '.agents', 'ci')):
+    for directory in map(Path, ('skills', 'assets', '.agents', '.claude-plugin', '.cursor-plugin', 'ci')):
         files.append(directory)
         files.extend(directory.rglob('*'))
     documents = {}
