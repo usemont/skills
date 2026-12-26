@@ -12,7 +12,9 @@ fi
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-# Only read the motion skill's JSON inputs, never its shell or TSX examples.
+# Read the template inputs without executing Markdown shell examples.
+example="$PWD/skills/mont-motion-design/examples"
+jq -n --rawfile source "$example/title.tsx" -f "$example/title.jq" > "$work/create.json"
 awk '/^```json$/ {copy=1; next} copy && /^```$/ {exit} copy' \
   skills/mont-motion-design/SKILL.md | jq -e 'select(type == "object")' > "$work/copy.json"
 cd "$work"
@@ -44,6 +46,18 @@ create_project() {
   test -s "$project/project.json"
   run_json -C "$project" validate | jq -e '.valid == true'
 }
+
+run_json init "$work/title" > /dev/null
+run_json -C "$work/title" dispatch "$work/create.json" > /dev/null
+run_json -C "$work/title" validate | jq -e '.valid == true'
+jq -e '.programmaticSpans[] | select(.id == "cut-title") |
+  .interaction.settings as $settings |
+  $settings.definitions[] | select(.setting.id == "riseMs") |
+  .setting.validation as $bounds |
+  $bounds.min < $bounds.max and $bounds.step > 0 and
+  .valuePointer == "/variables/riseMs" and
+  any($settings.panels[].children[]; .settingId == "riseMs" and .control == "stepSlider")' \
+  "$work/title/project.json"
 
 create_project stretch-row-repeater "$work/titles"
 create_project morph-text "$work/loop" --inputs "$work/copy.json"

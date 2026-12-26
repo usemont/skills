@@ -9,7 +9,7 @@ elif (( $# )); then
 fi
 
 sudo apt-get update
-sudo apt-get install -y --no-upgrade --no-install-recommends ca-certificates curl gpg ffmpeg libvulkan1 mesa-vulkan-drivers
+sudo apt-get install -y --no-upgrade --no-install-recommends ca-certificates curl gpg jq ffmpeg libvulkan1 mesa-vulkan-drivers
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

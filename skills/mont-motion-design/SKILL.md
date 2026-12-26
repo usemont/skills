@@ -1,6 +1,6 @@
 ---
 name: mont-motion-design
-description: Author editable Mont TSX motion graphics, kinetic typography, timed reveals and seamless loops. Use for a custom native scene, animation direction, template controls or retiming, then validate the project and review the render.
+description: Author native Mont TSX motion graphics with defineSpanScene, from kinetic typography to timed reveals and loops. Use for custom scenes, template controls, retiming or handing off sliders in mont edit, then validate and review the render.
 license: Apache-2.0
 ---
 
@@ -9,6 +9,28 @@ license: Apache-2.0
 Decide what the viewer should read first, where the eye should land next, and how long the final pose needs to hold. Get the target aspect ratio, duration, delivery frame rate and approved copy. For example, “Make PICK A CUT land softly, then underline CUT” calls for two staggered actions, not a continuous camera move.
 
 Use the [official Mont CLI](https://github.com/usemont/mont-cli/blob/main/docs/install.md). Check `mont --version`, `mont --help` and each needed command's `--help`. Use fresh, authorized destinations; the examples assume an empty working directory. Stop on a failed command or `ok: false`. Don't overwrite existing work, install software, fetch assets or publish without authorization. For revisions, read `project.json`, `status` and `diff`, close other editors and preserve unrelated edits, span IDs and originals.
+
+## Author a native title
+
+Use the local [TSX scene](examples/title.tsx) and [project command generator](examples/title.jq) with `jq`. Use macOS preview.17 or preview.18 for the slider handoff. Linux preview.8 can render the title but drops the custom panel; skip the editor and go to [render and review](#render-and-review) after validation. This is a three-second, 1920 × 1080 native `defineSpanScene`, not React. A group rises 48 px, then a rule starts drawing at 400 ms. `time.ms` is scene time. Keep stable element IDs and compute motion from that clock, not wall time.
+
+Check `mont init --help`, `mont dispatch --help` and, on macOS, `mont edit --help`. Set `example` to the absolute path of the `examples` directory beside this skill. For a custom title, copy both files to a fresh working directory and point `example` there. Keep TSX defaults, the initial `$vars` in `title.jq`, and the numeric validation bounds in sync. The example uses the released `sourceTsx` envelope. Don't assume another CLI version uses the same scene field.
+
+```sh
+set -eu
+jq -n --rawfile source "$example/title.tsx" -f "$example/title.jq" > "$PWD/create.json"
+mont --json init "$PWD/title"
+mont --json -C "$PWD/title" dispatch "$PWD/create.json"
+mont --json -C "$PWD/title" validate
+```
+
+Require `result.valid` to be true. The workspace now owns the embedded scene; changing the loose file won't revise it. Never replay a create to revise a span. Keep the scene size, canvas and placement frame in sync. For longer copy, use the [measured glyph layout](https://github.com/usemont/workflows/blob/main/templates/kinetic/bottom-up-letters/scene.tsx) with permission: scale both axes equally and allow time for the last glyph to settle.
+
+### Hand off the controls
+
+With permission, run `mont edit --web "$PWD/title"` and keep it running. Ask the user to select the title span and open **Title**. The project binds the text field, color picker and timing slider to `/variables/title`, `/variables/ink` and `/variables/riseMs`. The `stepSlider` has explicit bounds of 200–1200 ms in 50 ms steps. A larger value slows the rise without extending the clip. Compare 300 and 1000 ms at the same 400 ms playhead position.
+
+Wait for the user to save and close the editor; stop the command before CLI writes. Validate and render the **saved workspace**, not a new project made from the original defaults. For a source-only request, `mont edit --web "$example/title.tsx"` on a writable working copy edits the loose file's defaults instead. It doesn't load the project's custom controls.
 
 ## Choose a motion reference
 
@@ -38,54 +60,6 @@ mont --json templates create morph-text "$PWD/loop" --inputs "$PWD/copy.json"
 ```
 
 The square is an override; the scene defaults to 960 × 540. The loop period is `5 × (max(0, holdMs) + max(200, morphMs))` ms. Retiming the loop doesn't resize the span. For a 10 s loop, try 1300 + 700 and set the span to 10 s. Shorten text before shrinking type. Use `mont edit "$PWD/loop"` for interactive revisions if requested; save and close before CLI writes. Preview and editing are not MP4 export.
-
-## Author a native title instead on current macOS
-
-On a TSX-capable release, save this original three-second scene as `title.tsx`. It uses Mont's scene clock and named inputs, not React, CSS or a wall-clock timer. The group rises 48 px and settles; the rule starts 400 ms later. Adjust `ruleX` and `ruleWidth` to the final word after typesetting.
-
-```tsx
-export default defineSpanScene({
-  id: "cut-title", width: 1920, height: 1080, durationMs: 3000,
-  variables: {
-    title: stringVar("PICK A CUT"), ink: colorVar("#F5F3EB"),
-    accent: colorVar("#C8F27C"), riseMs: numberVar(600),
-    ruleX: numberVar(1060), ruleWidth: numberVar(255)
-  },
-  computeds: {
-    enter: computed.number(() => 1 - Math.pow(1 - Math.min(1, Math.max(0, time.ms / Math.max(1, vars.riseMs))), 3)),
-    sweep: computed.number(() => Math.max(0, Math.min(1, (time.ms - 400) / 350)))
-  },
-  render({vars, computed}) {
-    return <Scene width={1920} height={1080}>
-      <Rect id="paper" width={1920} height={1080} fill="#192724" />
-      <Group id="lockup" x={0} y={48 * (1 - computed.enter)}
-        width={1920} height={1080} opacity={computed.enter}>
-        <Text id="headline" x={120} y={438} width={1680} height={180}
-          text={vars.title} fontFamily="Inter" fontWeight={600} size={132}
-          color={vars.ink} align="center" />
-        <Rect id="rule" x={vars.ruleX} y={610} width={vars.ruleWidth * computed.sweep}
-          height={12} fill={vars.accent} />
-      </Group>
-    </Scene>;
-  }
-});
-```
-
-Use the [public scene placement pattern](https://github.com/usemont/workflows/blob/main/templates/kinetic/bottom-up-letters/verify.py). Check `init` and `dispatch` help. Create a fresh project with `mont --json init "$PWD/title"` and confirm `project.json` has a 1920 × 1080 canvas. If different, set `/sceneWidth` and `/sceneHeight` separately with `setProjectValue` before placing the scene. The following uses `jq` to JSON-encode the source verbatim; use a new command ID per distinct edit and never replay a create to revise an existing span.
-
-```sh
-jq -n --rawfile source "$PWD/title.tsx" '{
-  commandId:"create-cut-title-1", command:{type:"user_intent:programmatic_span.create", request:{
-    requestedId:"cut-title", placement:{startMs:0,durationMs:3000,trackId:"titles",layer:0},
-    capability:{kind:"programmatic.scene",version:1,state:{source:$source,variables:{},
-      frame:{x:0,y:0,width:1920,height:1080}}}, interaction:{selectable:true},
-    producer:{kind:"programmatic",id:"mont-templates",version:"1"}
-  }}
-}' > "$PWD/title-command.json"
-mont --json -C "$PWD/title" dispatch "$PWD/title-command.json"
-```
-
-The workspace now owns the embedded source; editing the loose file alone won't update it. Keep the span duration, scene dimensions and placement frame in sync. For animated text of variable length, follow the [measured glyph layout](https://github.com/usemont/workflows/blob/main/templates/kinetic/bottom-up-letters/scene.tsx): `text.glyphs` gives offsets and total advance; scale both axes equally and allow time for the last glyph to settle before the exit.
 
 ## Linux preview.8: direct native TSX without the live catalog
 
@@ -123,7 +97,7 @@ Expect 12 decoded frames at 320 × 180. Inspect `still.png`: the outer ribbons t
 
 ## Render and review
 
-For macOS choose `loop` or `title` below. Linux already rendered above; use the last decode check on `ribbons.mp4` instead. Media work on Linux and macOS preview.17 needs external FFmpeg/ffprobe.
+Choose `title` below, or `loop` for the macOS morph template. If you already rendered the Linux ribbons, use the last decode check on `ribbons.mp4` instead. Media work on Linux and macOS preview.17 needs external FFmpeg/ffprobe.
 
 ```sh
 project="$PWD/title"
@@ -133,4 +107,4 @@ ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=width,he
 ffmpeg -v error -xerror -i "$PWD/review.mp4" -f null -
 ```
 
-Inspect frames, not just exit codes. For the title, compare 0, 0.4, 0.75 and 2.9 s: no clipping, missing glyphs, misaligned rule or drift during the hold. For the default morph timing, inspect 0.75, 2, 2.75 and 12 s and play across the seam twice. Fix the smallest responsible input, render to a fresh filename and compare the same moments. Report version, project and MP4 paths, measured duration and frame count, visual checks and any unverified capability.
+Inspect frames, not just exit codes. For the title, compare 0, 0.4, 0.75, 1.2 and 2.9 s: no clipping, missing glyphs, misaligned rule or drift during the hold. For the default morph timing, inspect 0.75, 2, 2.75 and 12 s and play across the seam twice. Fix the smallest responsible input, render to a fresh filename and compare the same moments. Report version, project and MP4 paths, measured duration and frame count, visual checks and any unverified capability.

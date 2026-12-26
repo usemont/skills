@@ -18,11 +18,11 @@ bash ci/install.sh
 python3 ci/release.py --base "$(git merge-base origin/main HEAD)"
 ```
 
-The version check compares committed changes. The installer uses temporary homes and pinned clients to check both Codex and standalone skills. The separate daily compatibility workflow checks the external CLI and workflow catalog.
+The version check compares committed changes. The installer uses temporary homes and pinned clients to check Claude Code and Codex plugins and standalone Codex and Cursor skills. The separate daily compatibility workflow checks the external CLI, native title project and workflow catalog.
 
 ## Releases
 
-Increase `version` in `plugin.json` to a higher stable `X.Y.Z` in the same PR as any change to `plugin.json`, `.agents/plugins/`, `skills/` or `assets/`. Leave it alone for CI or documentation outside those paths. GitHub installs use the default branch directly; a release records a tested version, not a separate upload.
+Increase `version` in `plugin.json`, `.claude-plugin/plugin.json` and `.cursor-plugin/plugin.json` together to a higher stable `X.Y.Z` in the same PR as any change to `plugin.json`, `.agents/plugins/`, `.claude-plugin/`, `.cursor-plugin/`, `skills/` or `assets/`. Leave it alone for CI or documentation outside those paths. GitHub installs use the default branch directly; a release records a tested version, not a separate upload.
 
 After both gates pass on `main`, **Release** tags the checked tip `vX.Y.Z`, generates GitHub release notes and runs `bash ci/install.sh usemont/skills` on a fresh runner. An unchanged version on a push skips publication and the public smoke test. Never move a tag: if publication failed after tagging, retry on the same `main` commit; if `main` has moved, use a new version.
 

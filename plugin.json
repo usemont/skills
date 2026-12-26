@@ -1,27 +1,27 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "mont",
-  "version": "1.0.1",
-  "description": "Edit local Mont video projects, animate titles, assemble recordings and review rendered MP4s. Requires Mont CLI.",
+  "version": "1.1.0",
+  "description": "Author native TSX video scenes, hand off editable controls with mont edit, and render and review MP4s. Requires Mont CLI.",
   "author": { "name": "Nauchu AB", "url": "https://usemont.com" },
   "homepage": "https://usemont.com",
   "repository": "https://github.com/usemont/skills",
   "license": "Apache-2.0",
-  "keywords": ["mont", "video-editing", "motion-design", "screen-recording", "remotion", "hyperframes"],
+  "keywords": ["mont", "video-editing", "motion-design", "tsx", "screen-recording", "remotion", "hyperframes"],
   "extensions": {
     "com.openai": {
       "onboardingSkill": "./skills/mont/SKILL.md",
       "interface": {
         "displayName": "Mont",
-        "shortDescription": "Edit videos and render MP4s with Mont CLI",
-        "longDescription": "Keep the editable project alongside the finished video. Work with screen recordings, native motion graphics and rendered clips from HyperFrames or Remotion. Check frames and audio before delivery.",
+        "shortDescription": "Write native TSX scenes and edit videos with Mont CLI",
+        "longDescription": "Author motion graphics with defineSpanScene and hand off a project with editable text, colors and timing. Assemble recordings or import rendered clips from HyperFrames or Remotion. Check frames and audio before delivery.",
         "developerName": "Nauchu AB",
         "category": "Creativity",
         "capabilities": ["Read", "Write"],
         "websiteURL": "https://usemont.com",
         "supportURL": "https://github.com/usemont/skills/issues",
         "defaultPrompt": [
-          "Check my Mont installation and show me what I can make locally.",
+          "Check my Mont CLI and make a native TSX title with editable text and a timing slider.",
           "Turn my screen recording into an editable Mont project and render an MP4.",
           "Review my Mont export for missing audio, bad cuts and unreadable text."
         ],
