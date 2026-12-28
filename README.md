@@ -69,7 +69,7 @@ For another agent or a smaller selection, run `npx skills add usemont/skills` an
 
 The [title scene](skills/mont-motion-design/examples/title.tsx) uses Mont's scene clock. In `defineSpanScene`, `riseMs: numberVar(600, { min: 200, max: 1200, step: 50 })` sets how long the title takes to settle. The [project recipe](skills/mont-motion-design/examples/title.jq) connects `/variables/riseMs` to a `stepSlider` with the same range. The text field and color picker change the same scene without rewriting its animation.
 
-Ask the agent to follow [the motion skill](skills/mont-motion-design/SKILL.md#author-a-native-title). Or run the example yourself from a fresh clone of this repository with `jq` and `mont` on `PATH`. Create the project in a new directory:
+Ask the agent to follow [the motion skill](skills/mont-motion-design/SKILL.md#author-a-native-title). Or start at the root of a fresh clone of this repository with `jq` and `mont` on `PATH`. Run the following blocks in the same shell so `$out` points to the new directory throughout:
 
 ```sh
 set -eu
@@ -94,7 +94,7 @@ mont --json -C "$out/title" validate
 mont --json -C "$out/title" render --output "$out/title.mp4" --fps 30
 ```
 
-Keep `title/` for revisions. The MP4 is a separate, flattened export; [review the 90 frames](skills/mont-video-review/SKILL.md) before delivery. On macOS, `mont edit --web ./scene.tsx` edits the defaults of a writable TSX file instead. That does not update an already-created project.
+Keep `$out/title/` for revisions. The MP4 is a separate, flattened export; [review the 90 frames](skills/mont-video-review/SKILL.md) before delivery. Frame 0 intentionally shows only the background as the title fades in. On macOS, `mont edit --web ./scene.tsx` edits the defaults of a writable TSX file instead. That does not update an already-created project.
 
 ### Linux preview.8
 
