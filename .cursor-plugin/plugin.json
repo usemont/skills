@@ -1,7 +1,7 @@
 {
   "name": "mont",
   "displayName": "Mont",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Author native TSX video scenes, hand off editable controls with mont edit, and render and review MP4s. Requires Mont CLI.",
   "author": { "name": "Nauchu AB" },
   "homepage": "https://usemont.com",

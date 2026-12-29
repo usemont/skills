@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "mont",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Author native TSX video scenes, hand off editable controls with mont edit, and render and review MP4s. Requires Mont CLI.",
   "author": { "name": "Nauchu AB", "url": "https://usemont.com" },
   "homepage": "https://usemont.com",

@@ -84,7 +84,7 @@ def claude_plugin(claude, source):
 
 
 def standalone(skills, source, agent):
-    command = [skills, "add", source, "--skill", "*", "--agent", agent, "--copy", "-y", "--json"]
+    command = [skills, "add", source, "--skill", "*", "--agent", agent, "--copy", "--yes", "--json"]
     added = json.loads(sp.check_output(command))
     if sorted(row["name"] for row in added) != NAMES or any(row["status"] != "installed" for row in added):
         raise SystemExit(f"Expected standalone installs {NAMES}, got {added}")

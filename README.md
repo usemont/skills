@@ -55,15 +55,15 @@ Ask for `mont:mont-motion-design` in your new session. The marketplace comes fro
 
 ### Cursor and individual skills
 
-From the project directory, with Node.js 22.20+:
+From the project directory, with Node.js 22.20+, use this form for agents, CI or any shell without a TTY:
 
 ```sh
-npx skills add usemont/skills --agent cursor --skill '*' --copy
+npx --yes skills add usemont/skills --agent cursor --skill '*' --copy --yes
 ```
 
 This installs the seven skills in `.agents/skills/` for Cursor. It does not depend on a public Cursor Marketplace listing. This repository also includes a [single-plugin Cursor manifest](.cursor-plugin/plugin.json).
 
-For another agent or a smaller selection, run `npx skills add usemont/skills` and choose interactively. Avoid installing standalone copies alongside the plugin in the same agent.
+The first `--yes` lets npm start the installer; the last accepts the project scope without prompting. Replace `cursor` with `codex` or `'*'` with a skill name for a narrower install. Check for `.agents/skills/mont/SKILL.md` if you installed `mont`: an unanswered prompt can exit successfully without installing anything. Avoid installing standalone copies alongside the plugin in the same agent.
 
 ## From TSX to a timing slider
 
@@ -113,5 +113,7 @@ Try the [pinned native TSX render](skills/mont-motion-design/SKILL.md#linux-prev
 | [mont-video-review](skills/mont-video-review/SKILL.md) | Decode the final cut and check a contact sheet on both sides of each transition. |
 
 HyperFrames and Remotion keep their own source. Mont imports the rendered clip; it does not translate React or HTML into native layers. Keep the original project for revisions. Review trusted inputs and workflow code before execution. Portable projects contain originals, even when cropped or muted.
+
+For a visual reference, see the [recording layout gallery](https://github.com/usemont/workflows/tree/2a20637be83f21ee82f8caa7e06ba9e8abae7e7c/templates/tools), [animated layout example](https://github.com/usemont/workflows/blob/2a20637be83f21ee82f8caa7e06ba9e8abae7e7c/templates/launch-videos/feature-launch/recording-layouts.tsx) and [18-second preview](https://raw.githubusercontent.com/usemont/workflows/2a20637be83f21ee82f8caa7e06ba9e8abae7e7c/assets/previews/recording-layouts-launch.mp4). These use synthetic footage. Review and sanitize your own tracks locally before giving them to an agent.
 
 [Apache-2.0 license](LICENSE) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
