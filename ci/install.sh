@@ -17,7 +17,7 @@ work=$(pwd -P)
 mkdir tmp
 env -i PATH="$PATH" HOME="$work" TMPDIR="$work/tmp" npm install \
   --prefix "$work" --ignore-scripts --no-save --no-package-lock --no-audit --no-fund \
-  @openai/codex@0.180.0 @anthropic-ai/claude-code@2.1.112 skills@1.12.2
+  @openai/codex@0.180.0 @anthropic-ai/claude-code@2.1.112 skills@1.13.1
 
 for channel in plugin claude codex cursor; do
   echo "Installing $channel from $source"
